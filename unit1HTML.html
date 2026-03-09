@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Formula C1 – Unit 1 Vocabulary Trainer</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.5; }
+    h1, h2 { color: #2c3e50; }
+    .nav { margin-bottom: 20px; }
+    .nav button { margin-right: 8px; padding: 6px 10px; }
+    .exercise { display: none; margin-top: 10px; }
+    .exercise.active { display: block; }
+    .card { border-radius: 4px; }
+
+    .front { font-weight: bold; }
+    .small { font-size: 0.9em; color: #555; }
+    .btn { padding: 4px 8px; margin-top: 6px; }
+    .gap-input { width: 220px; margin-right: 8px; }
+    .correct { color: green; }
+    .incorrect { color: red; }
+
+    /* Flashcard flip */
+    .flashcard {
+      width: 100%;
+      max-width: 480px;
+      height: 160px;
+      perspective: 1000px;
+      margin: 8px 0;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.3s ease-in-out;
+    }
+
+    .card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 12px;
+      box-sizing: border-box;
+      background: #fff;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Gap-fill / matching cards */
+    .gap-card {
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      padding: 12px;
+      margin: 8px 0;
+      box-sizing: border-box;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+  <h1>Formula C1 – Unit 1 Vocabulary Trainer</h1>
+  <p>Practice vocabulary from Unit 1 (core, extra, extended) using flashcards, gap‑fills, and matching.</p>
+
+  <div class="nav">
+    <button onclick="showExercise('flashcards')">Flashcards – meanings</button>
+    <button onclick="showExercise('gapfill')">Gap‑fill sentences</button>
+    <button onclick="showExercise('matching')">Matching exercise</button>
+  </div>
+
+  <div id="flashcards" class="exercise active">
+    <h2>Flashcards – “Show definition”</h2>
+    <p class="small">Click “Show answer” to see the definition and example, then “Next card”.</p>
+
+    <div class="card flashcard">
+      <div class="card-inner" id="flashcard-inner">
+        <div class="card-face card-front" id="flashcard-front"></div>
+        <div class="card-face card-back" id="flashcard-back"></div>
+      </div>
+    </div>
+
+    <button class="btn" onclick="showAnswer()">Show answer</button>
+    <button class="btn" onclick="nextCard()">Next card</button>
+  </div>
+
+  <div id="gapfill" class="exercise">
+    <h2>Gap‑fill sentences</h2>
+    <p class="small">Type the correct word/phrase in each gap, then click “Check”.</p>
+    <div id="gapfill-container"></div>
+  </div>
+
+  <div id="matching" class="exercise">
+    <h2>Matching – word to meaning</h2>
+    <p class="small">Write the letter of the correct definition for each word/phrase.</p>
+    <div id="matching-container"></div>
+    <button class="btn" onclick="checkMatching()">Check answers</button>
+    <p id="matching-result"></p>
+  </div>
+
+  <script>
+    // ========================
+    // UNIT 1 – ITEMS
+    // ========================
+    const items = [
+      { word: "associated with", pos: "phr v", definition: "to be related to a particular subject, activity etc", example: "How did the colours red and green become associated with Christmas?" },
+      { word: "back down", pos: "phr v", definition: "to agree not to do something, or to admit that you are wrong", example: "The government has backed down on its proposal to raise taxes." },
+      { word: "catch on", pos: "phr v", definition: "if a product or an idea catches on, it becomes popular", example: "Industry executives believe that the company’s products will catch on as customers become more security conscious." },
+      { word: "come out with", pos: "phr v", definition: "to say something, especially something that is not expected", example: "The things he comes out with are so funny!" },
+      { word: "devote (yourself) to", pos: "phr v", definition: "to use all or most of your time, effort etc in order to do something", example: "He devoted his energies to writing films." },
+      { word: "fall for (nonsense)", pos: "phr v", definition: "to be tricked into believing something that is not true", example: "I told him I was French and he fell for it!" },
+      { word: "follow through on", pos: "phr v", definition: "to complete an activity or process that has been started", example: "He doesn’t follow through on his good intentions." },
+      { word: "move on (with)", pos: "phr v", definition: "to develop, improve, or become more modern", example: "Her ideas have hardly moved on since the fifties." },
+      { word: "pay someone back for", pos: "phr v", definition: "to do something unpleasant to someone because they have done something unpleasant to you", example: "I’ll pay Jenny back for what she did to me!" },
+      { word: "put (yourself) forward for", pos: "phr v", definition: "to officially suggest that someone should be considered for a particular job or position", example: "When Jack put his name forward for the election, he didn’t expect the campaign to be so competitive." },
+      { word: "put forward", pos: "phr v", definition: "to state an idea or opinion, or to suggest a plan, for other people to consider", example: "I wasn’t convinced by any of the arguments that he put forward." },
+      { word: "read up on", pos: "phr v", definition: "to read a lot about something because you will need to know about it", example: "We need to read up on the new tax laws." },
+      { word: "spring up", pos: "phr v", definition: "to suddenly appear or start to exist", example: "Dozens of websites have sprung up to provide information for travellers." },
+      { word: "take (someone) in", pos: "phr v", definition: "to completely deceive someone by lying to them", example: "Don’t be taken in by products claiming to help you lose weight in a week." },
+      { word: "throw (yourself) into", pos: "phr v", definition: "to do something actively and enthusiastically", example: "She’s thrown herself into this new job." },
+
+      { word: "bravado", pos: "n", definition: "a show of courage, especially when unnecessary and dangerous, to make people admire you", example: "It was an act of bravado that made him ask his boss to resign." },
+      { word: "camouflage", pos: "n", definition: "the way that the colour or shape of an animal protects it by making it difficult to see in the area in which it lives", example: "The whiteness of the arctic fox acts as camouflage, hiding it from its enemies." },
+      { word: "fingerprint", pos: "n", definition: "a mark made by the pattern of lines at the end of a person’s finger, which is used by the police to find out who has committed a crime", example: "All we’ve got to do is to take his fingerprints and compare them with the prints on this envelope." },
+      { word: "leap", pos: "n", definition: "a big jump or increase", example: "This device is a big leap in technology." },
+      { word: "outlet", pos: "n", definition: "a way of expressing or getting rid of strong feelings", example: "I use judo as an outlet for stress." },
+      { word: "practical joke", pos: "n", definition: "a joke that makes someone seem silly and involves a physical action rather than words", example: "She glued her boss’s cup and saucer together as a practical joke." },
+      { word: "primate", pos: "n", definition: "a member of the group of animals that includes humans and monkeys", example: "It’s their size that distinguishes gorillas from other primates." },
+      { word: "ridge", pos: "n", definition: "a raised line on a surface", example: "The ridges on the soles give the shoes a better grip." },
+      { word: "segment", pos: "n", definition: "a short piece of film that forms part of a television or radio programme, or that is broadcast on the internet", example: "Last week, CNN broadcast a segment on the effects of climate change." },
+      { word: "stigma", pos: "n", definition: "a strong feeling in society that being in a particular situation or having a particular illness is something to be ashamed of", example: "The stigma of mental illness made it difficult for people to seek professional help." },
+      { word: "(someone’s) take on (something)", pos: "n", definition: "what someone thinks about a particular subject", example: "What’s your take on the political situation?" },
+
+      { word: "apprehensive", pos: "adj", definition: "worried or nervous about something that you are going to do, or about the future", example: "We’d been a little apprehensive about their visit." },
+      { word: "credible", pos: "adj", definition: "deserving or able to be believed or trusted", example: "He was unable to give a credible explanation for his behaviour." },
+      { word: "daunting", pos: "adj", definition: "frightening in a way that makes you feel less confident", example: "The trip seemed rather daunting for a young girl." },
+      { word: "empowering", pos: "adj", definition: "something that is empowering makes you more confident and makes you feel that you are in control of your life", example: "For me, learning to drive was an empowering experience." },
+      { word: "makeshift", pos: "adj", definition: "made to be used for a short time only when nothing better is available", example: "We ate our picnic using an old tree-trunk as a makeshift table." },
+      { word: "misleading", pos: "adj", definition: "likely to make someone believe something that is not true", example: "The article was misleading, and the newspaper has apologised." },
+      { word: "sceptical", pos: "adj", definition: "doubting whether something is true or right", example: "I’m extremely sceptical about what I read in the press." },
+      { word: "unscrupulous", pos: "adj", definition: "behaving in a dishonest way in order to get what you want", example: "Isn’t it time we did something to protect the elderly from unscrupulous business people?" },
+
+      { word: "incapable of", pos: "adj + prep", definition: "not able to do something", example: "He seemed incapable of understanding how she felt." },
+      { word: "regardless of", pos: "adj + prep", definition: "without being affected or influenced by something", example: "He’ll sign that contract regardless of what anyone says!" },
+      { word: "suited to", pos: "adj + prep", definition: "right or appropriate for a particular person, purpose, or situation", example: "With her qualifications and experience, she would seem to be ideally suited to the job." },
+
+      { word: "boost your determination", pos: "v + n coll", definition: "to increase the desire to continue trying to do something even when it is difficult", example: "Her doubt in my abilities really boosted my determination to complete the task on my own." },
+      { word: "dismiss a theory", pos: "v + n coll", definition: "to negate the possibility that a theory is valid or true", example: "Scientists have quickly dismissed the new theory as completely implausible." },
+      { word: "exceed (your) expectations", pos: "v + n coll", definition: "to go beyond expectations", example: "His performance really exceeded our expectations." },
+      { word: "play a joke on", pos: "v + n coll", definition: "to trick someone to make people laugh", example: "John’s always playing jokes on his brothers." },
+      { word: "pose a threat to", pos: "v + n coll", definition: "to present a possible danger to something or someone", example: "Officials claim the chemical plant poses no real threat to people living nearby." },
+      { word: "realise an ambition", pos: "v + n coll", definition: "to achieve something that you were hoping to achieve", example: "She never realised her ambition of winning an Olympic gold medal." },
+      { word: "release tension", pos: "v + n coll", definition: "to get rid of a nervous or worried feeling that makes it impossible for you to relax", example: "Physical exercise is a good way to release tension after a hard day." },
+      { word: "seasoned traveller", pos: "v + n coll", definition: "with a lot of experience of travelling", example: "Being a seasoned traveller, he was fully prepared for the long delay at the airport." },
+
+      { word: "a step too far", pos: "fixed phr", definition: "something that is too extreme", example: "An amendment to the constitution would be regarded as a step too far." },
+      { word: "all things considered", pos: "fixed phr", definition: "taking everything into account", example: "All things considered, I think the day went well." },
+      { word: "at the forefront", pos: "fixed phr", definition: "to be in a leading position in an important activity that is trying to achieve something or develop new ideas", example: "The company has always been at the forefront of science and technology." },
+      { word: "be inclined to think", pos: "fixed phr", definition: "to hold a particular opinion, but not very strongly", example: "Arthur has some strange ideas, but on this occasion I’m inclined to think that he’s right." },
+      { word: "capture the public’s attention", pos: "fixed phr", definition: "to make someone feel very interested in something", example: "I wasn’t sure that my performance would capture the public’s attention, but the response was overwhelmingly positive." },
+      { word: "come to blows about", pos: "fixed phr", definition: "if two people come to blows, they start fighting", example: "Mike and Tom almost came to blows about the loan that Tom failed to pay back." },
+      { word: "get cold feet", pos: "fixed phr", definition: "to suddenly feel that you are not brave enough to do something you planned to do", example: "The plan failed after sponsors got cold feet." },
+      { word: "get stuck for words", pos: "fixed phr", definition: "to be unable to think of anything to say", example: "I got stuck for words when I heard that they chose me for the position. I really didn’t expect it." },
+      { word: "get stung by", pos: "fixed phr", definition: "to be charged a surprisingly large amount of money for something", example: "I got stung by the taxi driver who took me on a long detour because I didn’t know the city." },
+      { word: "in retrospect", pos: "fixed phr", definition: "thinking back to a time in the past, especially with the advantage of knowing more now than you did then", example: "In retrospect, I shouldn’t have given him the money." },
+      { word: "in the same breath", pos: "fixed phr", definition: "if you say two things in the same breath, they are so different that if one is true the other must be false", example: "He criticised the film, then predicted in the same breath that it would be a great success." },
+      { word: "let alone", pos: "fixed phr", definition: "used to say that one thing is not true or does not happen, so another thing cannot possibly be true or happen", example: "The baby can’t even crawl yet, let alone walk!" },
+      { word: "out of your comfort zone", pos: "fixed phr", definition: "if a situation or activity is out of your comfort zone, it does not make you feel secure, comfortable, or in control", example: "Sometimes you have to step out of your comfort zone and challenge yourself." },
+      { word: "play on ignorance", pos: "fixed phr", definition: "to use someone's lack of knowledge about something to get what you want, often in an unfair way", example: "Companies often play on people’s ignorance and charge them for returning a product." },
+      { word: "roll off the tongue", pos: "fixed phr", definition: "to be easy to say or pronounce", example: "When you name your food truck, make sure it’s something that rolls off the tongue so that people will remember it." },
+      { word: "while I’m on the subject", pos: "fixed phr", definition: "used to introduce a new point relevant to a subject that has already been raised", example: "While I’m on the subject of money, do you have the $10 you owe me?" },
+
+      { word: "damp", pos: "adj", definition: "slightly wet", example: "Wipe the leather with a damp cloth to clean it." },
+      { word: "underfoot", pos: "adv", definition: "under your feet where you are walking", example: "Be careful! The wet wood is very slippery underfoot." },
+      { word: "hurtle", pos: "v", definition: "if something, especially something big or heavy, hurtles somewhere, it moves or falls very fast", example: "All of a sudden, a car came hurtling round the corner." },
+      { word: "hand-me-down", pos: "adj", definition: "a piece of clothing which has been used by someone and then given to another person", example: "She refused to wear hand-me-downs." },
+      { word: "torrential (rain)", pos: "adj", definition: "very heavy (rain)", example: "I woke to the sound of torrential rain." },
+
+      { word: "a matter of course", pos: "fixed phr", definition: "part of the normal process or system", example: "They checked the rest of the house as a matter of course." },
+      { word: "in any event", pos: "fixed phr", definition: "whatever happens or may have happened", example: "In any event, I was not in a position to undertake such a task." },
+      { word: "in light of", pos: "fixed phr", definition: "taking something into consideration", example: "The exorbitant prices are explainable in light of the facts." },
+      { word: "be a question of", pos: "fixed phr", definition: "used to say what the most important fact, part, or feature of something is", example: "Dance is a question of control and creative expression." },
+      { word: "any minute (now)", pos: "phr", definition: "very soon", example: "It looks as though it might rain at any minute now." },
+      { word: "(put the) finishing touches (to)", pos: "phr", definition: "final details or actions completing and enhancing a piece of work", example: "He’s putting the finishing touches to his latest novel." },
+      { word: "there are times when", pos: "phr", definition: "used to say that there are occasions when something is true or when something happens", example: "There are times when I think that I’ll never feel at home here." },
+      { word: "I suppose", pos: "phr", definition: "used to say you think something is true, although you are uncertain about it", example: "I suppose you’re right." },
+      { word: "having said that", pos: "phr", definition: "used when you are adding a different opinion to the one you have just expressed", example: "This isn’t really a brilliant movie, but having said that, the kids should enjoy it." },
+      { word: "given the opportunity", pos: "phr", definition: "if I were allowed to do something", example: "Given the opportunity, I’d spend all day reading in bed." },
+      { word: "nutrition value", pos: "n", definition: "an indication of the contribution of a food to the nutrient content of the diet", example: "Sweets have very little nutrition value." },
+      { word: "at other times", pos: "phr", definition: "on other occasions", example: "Sometimes I like to eat out, but at other times I just want to have dinner in front of the TV." },
+      { word: "be lost for words", pos: "phr", definition: "to be so shocked, impressed etc that you cannot think what to say", example: "For once in her life, she was lost for words." },
+      { word: "common ground", pos: "n", definition: "facts, features, or beliefs that are shared by people or things that are very different", example: "There is a great deal of common ground between management and trade unions on this issue." },
+      { word: "(come) out of your shell", pos: "phr", definition: "becoming less shy and more confident and willing to talk to people", example: "I had hoped that university would bring him out of his shell." },
+      { word: "break the ice", pos: "phr", definition: "to make people feel more friendly and willing to talk to each other", example: "Sam’s arrival broke the ice and people began to talk and laugh." },
+      { word: "fall flat", pos: "v", definition: "if a joke, remark, or performance falls flat, it fails to interest or amuse people", example: "All my attempts at jokes fell flat." },
+      { word: "steer clear of", pos: "v", definition: "to try to avoid someone or something", example: "I steer clear of talking about politics." },
+      { word: "fair game", pos: "n", definition: "if someone or something is fair game, it is acceptable, reasonable, or right to criticise them", example: "The young star’s behaviour made him fair game for the tabloid press." },
+      { word: "cold call", pos: "n/v", definition: "to telephone or visit someone you have never met before and try to sell them something", example: "We were cold called by a company offering savings on our phone bill." },
+      { word: "hot desking", pos: "n", definition: "when people working in an office do not each have their own desk, but work where there is one available", example: "Hot desking ensures that desks are never left unoccupied while people are away from the office." },
+      { word: "(be) part and parcel of", pos: "n", definition: "to be a part of an activity, job etc that cannot be avoided", example: "Working long hours is part and parcel of being a journalist." },
+
+      { word: "object to", pos: "v + prep", definition: "to say that you do not like or approve of something", example: "Residents objected to the plans for a bypass nearby." },
+      { word: "hint at", pos: "v + prep", definition: "to suggest something to someone without saying it directly", example: "What exactly are you hinting at?" },
+      { word: "abstain from", pos: "v + prep", definition: "to not do something that you would normally enjoy doing", example: "Patients were advised to abstain from fried food." },
+      { word: "consent to", pos: "v + prep", definition: "to give your permission for something, or agree to something", example: "He had not consented to medical treatment." },
+      { word: "pride (yourself) on", pos: "v + prep", definition: "to be very proud of something that you can do well", example: "The restaurant prides itself on serving top quality food." },
+      { word: "impose (a ban) on", pos: "v + prep", definition: "if someone in authority imposes a rule, punishment, tax etc, they force people to accept it", example: "The government imposed a ban on all imports." },
+      { word: "infer (something) from", pos: "v + prep", definition: "to form an opinion that something is probably true because of information that you have", example: "A lot can be inferred from these statistics." },
+      { word: "peer at", pos: "v + prep", definition: "to look very carefully, especially because it is difficult for you to see something clearly", example: "She adjusted her glasses and peered at the man." }
+    ];
+
+    // ========================
+    // UNIT 1 – GAP‑FILLS
+    // ========================
+    const gapSentences = [
+      { sentence: "The government has ______ on its proposal to raise taxes.", answer: "back down" },
+      { sentence: "We need to ______ the new tax laws.", answer: "read up on" },
+      { sentence: "Dozens of websites have ______ to provide information for travellers.", answer: "sprung up" },
+      { sentence: "I told him I was French and he ______ it.", answer: "fell for" },
+      { sentence: "Sometimes you have to step ______ your comfort zone and challenge yourself.", answer: "out of" },
+      { sentence: "The whiteness of the arctic fox acts as ______, hiding it from its enemies.", answer: "camouflage" },
+      { sentence: "Being a ______, he was fully prepared for the long delay at the airport.", answer: "seasoned traveller" },
+      { sentence: "Working long hours is part and ______ of being a journalist.", answer: "parcel" }
+    ];
+
+    // ========================
+    // UNIT 1 – MATCHING
+    // ========================
+    const matchingPairs = [
+      { word: "associated with", definition: "related to a particular subject, activity etc" },
+      { word: "catch on", definition: "become popular" },
+      { word: "seasoned traveller", definition: "person with a lot of experience of travelling" },
+      { word: "out of your comfort zone", definition: "in a situation where you do not feel secure or in control" },
+      { word: "let alone", definition: "used when something is not possible, so another thing is even less possible" }
+    ];
+
+    // ======= GENERAL LOGIC =======
+    function showExercise(id) {
+      document.querySelectorAll('.exercise').forEach(e => e.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    // FLASHCARDS (with flip)
+    let currentIndex = 0;
+    let showDef = false;
+    shuffle(items);
+
+    function renderCard() {
+      const inner = document.getElementById('flashcard-inner');
+      const frontDiv = document.getElementById('flashcard-front');
+      const backDiv = document.getElementById('flashcard-back');
+
+      if (!items.length) {
+        frontDiv.innerHTML = "<div class='small'>No items yet.</div>";
+        backDiv.innerHTML = "";
+        inner.classList.remove('flipped');
+        return;
+      }
+
+      const item = items[currentIndex];
+
+      frontDiv.innerHTML = `
+        <div class="front">${item.word} (${item.pos})</div>
+        <div class="small">Say the meaning and your own example before you show the answer.</div>
+      `;
+
+      backDiv.innerHTML = `
+        <div class="front">${item.word} (${item.pos})</div>
+        <div><strong>Meaning:</strong> ${item.definition}</div>
+        <div><strong>Example:</strong> ${item.example}</div>
+      `;
+
+      if (showDef) {
+        inner.classList.add('flipped');
+      } else {
+        inner.classList.remove('flipped');
+      }
+    }
+
+    function showAnswer() {
+      showDef = true;
+      renderCard();
+    }
+
+    function nextCard() {
+      if (!items.length) return;
+      currentIndex = (currentIndex + 1) % items.length;
+      showDef = false;
+      renderCard();
+    }
+
+    renderCard();
+
+    // GAP‑FILL
+    function normalise(text) {
+      return text.trim().toLowerCase();
+    }
+
+    function renderGapfill() {
+      const container = document.getElementById('gapfill-container');
+      container.innerHTML = "";
+      gapSentences.forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'gap-card';
+        div.innerHTML = `
+          <div>${index + 1}. ${item.sentence}</div>
+          <input class="gap-input" type="text" id="gap-${index}" placeholder="Your answer" />
+          <button class="btn" onclick="checkGap(${index})">Check</button>
+          <span id="gap-feedback-${index}" class="small"></span>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function checkGap(index) {
+      const user = document.getElementById('gap-' + index).value;
+      const fb = document.getElementById('gap-feedback-' + index);
+      const correct = gapSentences[index].answer;
+      if (normalise(user) === normalise(correct)) {
+        fb.textContent = "✔ Correct!";
+        fb.className = "small correct";
+      } else {
+        fb.textContent = "✖ Not quite. Correct answer: " + correct;
+        fb.className = "small incorrect";
+      }
+    }
+
+    renderGapfill();
+
+    // MATCHING
+    function renderMatching() {
+      const container = document.getElementById('matching-container');
+      container.innerHTML = "";
+
+      if (!matchingPairs.length) return;
+
+      const letters = ["A", "B", "C", "D", "E", "F", "G"];
+      const defs = [...matchingPairs];
+      shuffle(defs);
+
+      let defsHtml = "<ol type='A'>";
+      defs.forEach(d => { defsHtml += `<li>${d.definition}</li>`; });
+      defsHtml += "</ol>";
+
+      const wordsHtml = matchingPairs.map((pair, i) =>
+        `<div>${i + 1}. ${pair.word} – <input type="text" maxlength="1" id="match-${i}" class="gap-input" style="width:40px" placeholder="A-${String.fromCharCode(64 + matchingPairs.length)}" /></div>`
+      ).join("");
+
+      container.innerHTML = `
+        <div style="display:flex; gap:40px; flex-wrap:wrap;">
+          <div>
+            <strong>Words</strong>
+            ${wordsHtml}
+          </div>
+          <div>
+            <strong>Definitions</strong>
+            ${defsHtml}
+          </div>
+        </div>
+      `;
+
+      container.dataset.order = JSON.stringify(defs.map(d => d.definition));
+    }
+
+    function checkMatching() {
+      const container = document.getElementById('matching-container');
+      if (!container.dataset.order) return;
+
+      const order = JSON.parse(container.dataset.order);
+      const letters = ["A", "B", "C", "D", "E", "F", "G"];
+      let score = 0;
+
+      matchingPairs.forEach((pair, i) => {
+        const input = document.getElementById('match-' + i).value.trim().toUpperCase();
+        const correctIndex = order.indexOf(pair.definition);
+        const correctLetter = letters[correctIndex];
+        if (input === correctLetter) score++;
+      });
+
+      document.getElementById('matching-result').textContent =
+        "You got " + score + " out of " + matchingPairs.length + " correct.";
+    }
+
+    renderMatching();
+  </script>
+</body>
+</html>
